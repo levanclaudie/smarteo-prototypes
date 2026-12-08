@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototype test - Parcours 1 bouton aide à l'argumentaire (Smarteo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:#eef0f5;}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;padding:12px 0;font-family:Roboto,Arial,sans-serif;}
+  button{font-family:inherit;}
+  .hot{cursor:pointer;}
+  .hot:focus-visible{outline:2px dashed #0058e1;outline-offset:2px;}
+
+  /* cadre écran */
+  #stage{position:relative;flex-shrink:0;width:436px;height:931px;overflow:hidden;background:transparent;}
+  .scr{position:absolute;inset:0;display:none;}
+  .scr.on{display:block;}
+  .scr > img{display:block;width:100%;height:100%;}
+
+  /* portail (HTML) */
+  .status{height:24px;background:#000;display:flex;align-items:center;justify-content:space-between;padding:4px 16px;color:#fff;font:500 13px/13px Roboto,sans-serif;letter-spacing:.13px;}
+  .status .ic{display:flex;gap:6px;align-items:center;}
+  .status .ic img{width:14px;height:14px;}
+  .topbar{height:56px;background:#fff;border-bottom:1px solid #e2e2e2;display:flex;align-items:center;padding:8px 4px 8px 0;}
+  .ib{width:48px;height:48px;display:flex;align-items:center;justify-content:center;border:0;background:none;padding:0;border-radius:50%;}
+  .ib img{width:24px;height:24px;}
+  .ib:hover{background:rgba(0,61,165,.08);}
+  .title{flex:1;font:700 18px/1.25 Montserrat,sans-serif;color:#003da5;letter-spacing:-.18px;text-align:left;padding-left:0;}
+  .msg{background:#fff9e2;display:flex;gap:8px;align-items:center;padding:8px 12px;height:40px;width:412px;font:400 14px/1.5 Roboto,sans-serif;color:#3c3c3c;}
+  .msg img{width:20px;height:20px;}
+  .msgbar{position:absolute;left:0;top:80px;width:412px;}
+  .upper{position:absolute;left:0;top:80px;width:412px;display:flex;flex-direction:column;align-items:center;gap:16px;}
+  .bandeau{background:#fff;width:380px;height:326px;border-radius:8px;box-shadow:0 1px 6px rgba(60,60,60,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;position:relative;}
+  .compte{position:relative;width:136px;height:136px;flex-shrink:0;}
+  .compte .abs{position:absolute;}
+  .compte img{position:absolute;display:block;max-width:none;width:100%;height:100%;}
+  .btn-main{background:#003da5;border:0;border-radius:8px;width:100%;padding:12px 32px;color:#fff;font:700 16px/1.5 Montserrat,sans-serif;letter-spacing:-.16px;cursor:pointer;}
+  .btn-main:hover{background:#00327f;}
+  .links{display:flex;justify-content:space-between;align-items:flex-end;width:100%;padding-top:12px;flex:1;}
+  .lnk{display:flex;gap:8px;align-items:center;padding:2px 8px;background:none;border:0;font:700 16px/1.25 Roboto,sans-serif;cursor:pointer;}
+  .lnk img{width:20px;height:20px;}
+  .lnk.off{color:#e2e2e2;cursor:default;}
+  .lnk.on{color:#0058e1;position:relative;}
+  .lnk.on:hover{text-decoration:underline;}
+  .lnk .badge{position:absolute;right:-3px;top:0;width:8px;height:8px;}
+  .ops{position:absolute;left:16px;top:470px;width:380px;display:flex;flex-direction:column;gap:8px;align-items:center;}
+  .tabs{width:100%;height:48px;border-bottom:1px solid #e2e2e2;display:flex;align-items:flex-start;padding-left:16px;}
+  .tab{height:48px;padding:0 16px;display:flex;align-items:center;justify-content:center;background:none;border:0;position:relative;font:400 14px/1.45 Roboto,sans-serif;color:#706f6f;cursor:pointer;}
+  .tab.on{font-weight:700;color:#003da5;background:#eef0ff;}
+  .tab.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:#003da5;}
+  .tab.pad{padding:0 12px;}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,88px);gap:8px;width:100%;}
+  .tile{background:#fff;border:0;border-radius:8px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:0 10px;cursor:pointer;font:400 14px/1.45 Roboto,sans-serif;color:#3c3c3c;text-align:left;}
+  .tile:hover{background:#f3f6ff;}
+  .tile .ti{width:40px;height:40px;position:relative;display:block;}
+  .tile .ti img{position:absolute;display:block;max-width:none;}
+
+  /* la poste mobile (composition calques) */
+  .lpm{position:relative;width:40px;height:40px;overflow:hidden;}
+  .lpm .l{position:absolute;}
+  .lpm .m{position:absolute;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:40px 20.784px;mask-size:40px 20.784px;}
+  .lpm .m img{position:absolute;display:block;max-width:none;width:100%;height:100%;}
+
+  /* barre de navigation bas */
+  .bottom{position:absolute;left:0;bottom:48px;width:412px;height:72px;background:#fff;display:flex;align-items:stretch;border-top:1px solid #e2e2e2;}
+  .navitem{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 0;border:0;background:none;font:400 14px/1.45 Roboto,sans-serif;color:#353535;cursor:pointer;}
+  .navitem img{width:24px;height:24px;}
+  .navitem.on{color:#003da5;font-weight:700;}
+  .navitem:hover{background:#f7f7f7;}
+  .fab{position:absolute;left:171px;top:-35px;width:70px;height:70px;border:0;background:none;padding:0;cursor:pointer;}
+  .fab .ring{position:absolute;inset:0;}
+  .fab .core{position:absolute;left:7px;top:7px;width:56px;height:56px;border-radius:36px;background:#ffcb05;display:flex;align-items:center;justify-content:center;}
+  .fab .core img{width:24px;height:24px;}
+  .fab:hover .core{background:#ffd633;}
+  .anav{position:absolute;left:0;bottom:0;width:412px;height:48px;background:#f2f2f2;display:flex;align-items:center;justify-content:center;gap:91px;}
+
+  /* écrans encore en capture Figma (étapes suivantes) */
+  .shot{width:100%;height:100%;display:block;}
+  .shotbtn{position:absolute;background:transparent;border:0;padding:0;cursor:pointer;}
+
+  #note{font:13px/1.4 Roboto,sans-serif;color:#706f6f;max-width:460px;text-align:center;}
+  #reset{font:500 14px Roboto,sans-serif;color:#003da5;background:none;border:1px solid #003da5;border-radius:100px;padding:6px 14px;cursor:pointer;}
+  .corner{position:absolute;width:40px;height:40px;}
+  #frame,#loader,#mbottom,#manav{z-index:3;}
+  .mbtn{position:absolute;top:0;width:103px;height:72px;background:none;border:0;color:#fff;font:400 14px/1.45 Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;padding:0;}
+  .mbtn img{width:24px;height:24px;filter:brightness(0) invert(1);}
+  @keyframes scan{0%{top:0}50%{top:calc(100% - 2px)}100%{top:0}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+/* Plein écran sur mobile : la mire occupe toute la fenêtre, le design Figma reste en superposition */
+@media (max-width:600px){
+  #scr-mire{position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100dvh!important;z-index:50!important;}
+  #scr-mire #cam{width:100%!important;height:100%!important;}
+  #mstatusbar{width:100%!important;}
+  #frame{left:50%!important;top:22%!important;margin-left:-169px!important;}
+  #frame,#loader,#mbottom,#manav{z-index:3!important;}
+  #loader{top:22%!important;}
+  #mbottom{left:0!important;right:0!important;top:auto!important;bottom:48px!important;width:100%!important;}
+  #mbottom .mbtn{width:25%!important;}
+  #btn-aide{left:0%!important;} #btn-douchette{left:25%!important;} #btn-saisie{left:50%!important;} #btn-torche{left:75%!important;}
+  #torch-label{left:75%!important;width:25%!important;}
+  #manav{left:0!important;width:100%!important;top:auto!important;bottom:0!important;}
+  #cfm{width:100%!important;height:100%!important;}
+  #cfm [style*="width:412px"]{width:100%!important;}
+  #cfm [style*="height:871px"]{height:calc(100% - 48px)!important;}
+  #cfm [style*="width:364px"]{width:calc(100% - 48px)!important;}
+  #cfm .sheet{left:0!important;right:0!important;top:auto!important;bottom:48px!important;width:100%!important;}
+}
+  #scr-souscr.on #souscr-dim{animation:souscrFade .3s ease-out both;}
+  #scr-souscr.on #souscr-sheet{animation:souscrUp .38s cubic-bezier(.2,.8,.2,1) both;}
+  #scr-souscr.closing #souscr-dim{animation:souscrFadeOut .28s ease-in both;}
+  #scr-souscr.closing #souscr-sheet{animation:souscrDown .28s ease-in both;}
+  @keyframes souscrFade{from{opacity:0}to{opacity:1}}
+  @keyframes souscrFadeOut{from{opacity:1}to{opacity:0}}
+  @keyframes souscrUp{from{transform:translateY(484px)}to{transform:translateY(0)}}
+  @keyframes souscrDown{from{transform:translateY(0)}to{transform:translateY(484px)}}
+</style>
+  <style>.noscroll{scrollbar-width:none;-ms-overflow-style:none;}.noscroll::-webkit-scrollbar{display:none;}</style>
+<style id="responsive-mobile">@media (max-width:500px){html,body{height:100%;overflow:hidden;background:#000;}body{padding:0;gap:0;justify-content:center;height:100vh;height:100dvh;}#stage{overflow:visible;}}@media (max-width:500px){body > *:not(#stage):not(script){display:none !important;}}</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 1. PORTAIL (HTML) -->
+  <section class="scr on" id="scr-portail" style="left:12px;width:412px;height:892px;background:#f7f7f7;">
+    <div class="status">
+      <span>9:30</span>
+      <span class="ic">
+        <img src="assets/portail/wifi.svg" alt="">
+        <img src="assets/portail/signal.svg" alt="">
+        <img src="assets/portail/battery.svg" alt="">
+      </span>
+    </div>
+
+    <div class="topbar">
+      <button class="ib hot" aria-label="Verrouiller"><img src="assets/portail/unlock.svg" alt=""></button>
+      <div class="title">Jean D.</div>
+      <button class="ib hot" aria-label="Idées"><img src="assets/portail/bulb-on.svg" alt=""></button>
+      <button class="ib hot" aria-label="Notifications"><img src="assets/portail/notification.svg" alt=""></button>
+      <button class="ib hot" aria-label="Paramètres"><img src="assets/portail/settings.svg" alt=""></button>
+    </div>
+
+    <div class="msgbar">
+      <div class="msg hot"><img src="assets/portail/message-square-text-alt.svg" alt="">Offres du moment (2)</div>
+    </div>
+
+    <div class="upper" style="top:136px">
+      <div class="bandeau">
+        <div class="compte" aria-hidden="true">
+          <!-- compte-part -->
+          <div class="abs" style="inset:11.81% 31.25% 11.81% -7.64%;">
+            <div class="abs" style="inset:3% 16.93% 10.5% 17%;">
+              <img src="assets/portail/version-aplatie.svg" alt="">
+            </div>
+          </div>
+          <!-- user_alt2 -->
+          <div class="abs" style="inset:11.81% -6.94% 11.81% 29.86%;">
+            <div class="abs" style="inset:8% 49.5% 79% 37.5%;">
+              <img src="assets/portail/ellipse148.svg" alt="">
+            </div>
+            <div class="abs" style="inset:3% 16.93% 10.5% 17%;">
+              <div class="abs" style="inset:0 0.33% 0 -0.22%;">
+                <img src="assets/portail/version-aplatie1.svg" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="btn-main hot">Identifier un particulier / pro</button>
+        <div class="links">
+          <button class="lnk off" disabled><img src="assets/portail/clock.svg" alt="">Mise en attente</button>
+          <button class="lnk on hot">
+            <img src="assets/portail/mobile-arrow-in.svg" alt="">Récupérer un client
+            <img class="badge" src="assets/portail/badge.svg" alt="">
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ops">
+      <div class="tabs">
+        <button class="tab on" data-tab="metier">Métier</button>
+        <button class="tab pad" data-tab="avant">Mis en avant</button>
+      </div>
+      <div class="grid">
+        <button class="tile hot"><span class="ti"><span style="position:absolute;inset:0;overflow:hidden"><img src="assets/portail/logo-lp.svg" alt="" style="position:absolute;inset:21.88% 9.29% 23.96% 9.38%;width:auto;height:auto;max-width:none"></span></span>Courrier Colis</button>
+        <button class="tile hot"><span class="ti"><img src="assets/portail/la-banque-postale.svg" alt="" style="left:0;top:0;width:40px;height:40px"></span>La Banque Postale</button>
+        <button class="tile hot" data-go="mobile"><span class="ti">
+          <span class="lpm" style="position:absolute;left:0;top:0">
+            <span class="l" style="inset:32.76% 6% 31.86% 6.61%"><img src="assets/portail/lpm-group.svg" alt="" style="position:absolute;inset:0;width:100%;height:100%"></span>
+          </span>
+        </span>La Poste Mobile</button>
+        <button class="tile hot"><span class="ti"><img src="assets/portail/more-horizontal.svg" alt="" style="left:0;top:0;width:40px;height:40px"></span>Autres services</button>
+      </div>
+    </div>
+
+    <div class="bottom" role="navigation">
+      <button class="navitem on"><img src="assets/portail/icon-home.svg" alt="">Accueil</button>
+      <button class="navitem"><img src="assets/portail/icon-search.svg" alt="">Recherche</button>
+      <button class="navitem"><img src="assets/portail/icon-gestion.svg" alt="">Gestion</button>
+      <button class="navitem" data-go="panier"><img src="assets/portail/basket.svg" alt="">Panier</button>
+      <button class="fab hot" id="btn-fab" aria-label="Scanner">
+        <img class="ring" src="assets/portail/ellipse124.svg" alt="" style="position:absolute;inset:0;width:70px;height:70px">
+        <span class="core"><img src="assets/portail/barcode.svg" alt=""></span>
+      </button>
+    </div>
+
+    <div class="anav">
+      <img src="assets/portail/menu-vert.svg" alt="" style="width:12px;height:14px">
+      <span style="width:13px;height:14px;border:1.5px solid #8c8c8c;border-radius:4px;display:inline-block"></span>
+      <img src="assets/portail/chevron.svg" alt="" style="width:14px;height:14px">
+    </div>
+  </section>
+
+  <!-- 2. MIRE (capture Figma, à reconstruire) -->
+  <section class="scr" id="scr-mire" style="left:0;top:0;width:412px;height:907px;background:#3c3c3c;overflow:hidden;">
+    <div id="mstatusbar" style="position:absolute;z-index:2;left:0;top:0;width:412px;height:24px;background:#000;color:#fff;font:500 13px/24px Roboto,sans-serif;padding-left:16px;box-sizing:border-box;letter-spacing:.13px;">9:30</div>
+    <div id="cam" style="position:absolute;z-index:1;left:0;top:0;width:412px;height:859px;overflow:hidden;background:#3c3c3c;">
+      <video id="video" autoplay muted playsinline style="width:100%;height:100%;object-fit:cover;display:none;"></video>
+    </div>
+    <div id="frame" style="position:absolute;left:37px;top:146px;width:338px;height:220px;">
+      <span class="corner" style="left:0;top:0;border-left:4px solid #fff;border-top:4px solid #fff;border-top-left-radius:24px;"></span>
+      <span class="corner" style="right:0;top:0;border-right:4px solid #fff;border-top:4px solid #fff;border-top-right-radius:24px;"></span>
+      <span class="corner" style="left:0;bottom:0;border-left:4px solid #fff;border-bottom:4px solid #fff;border-bottom-left-radius:24px;"></span>
+      <span class="corner" style="right:0;bottom:0;border-right:4px solid #fff;border-bottom:4px solid #fff;border-bottom-right-radius:24px;"></span>
+    </div>
+    <div id="mstatus" style="position:absolute;left:35px;width:355px;top:340px;text-align:center;font:400 12px/1.4 Roboto,sans-serif;color:#ffcb05;"></div>
+    <div id="loader" style="display:none;position:absolute;left:0;right:0;top:146px;height:220px;align-items:center;justify-content:center;">
+      <div style="width:40px;height:40px;border-radius:50%;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;animation:spin 0.9s linear infinite;"></div>
+    </div>
+    <div id="mbottom" style="position:absolute;left:0;top:770px;width:412px;height:89px;">
+      <div id="torch-label" style="position:absolute;left:309px;top:6px;width:103px;text-align:center;font:500 10px/1 Roboto,sans-serif;color:#fff;letter-spacing:1px;">SCANDIT</div>
+      <button class="mbtn hot" id="btn-aide" style="left:0"><img src="assets/mire/imgHelpCircle.svg" alt="">Aide</button>
+      <button class="mbtn hot" id="btn-douchette" style="left:103px"><img src="assets/mire/imgScanDouchette.svg" alt="">Douchette</button>
+      <button class="mbtn hot" id="btn-saisie" style="left:206px"><img src="assets/mire/imgKeyboard.svg" alt="">Saisie</button>
+      <button class="mbtn hot" id="btn-torche" style="left:309px"><img src="assets/mire/imgTorcheOff.svg" alt="">Torche</button>
+    </div>
+    <div id="manav" style="position:absolute;left:0;top:859px;width:412px;height:48px;background:#f2f2f2;display:flex;align-items:center;justify-content:center;gap:91px;">
+      <img src="assets/portail/menu-vert.svg" alt="" style="width:12px;height:14px">
+      <span style="width:13px;height:14px;border:1.5px solid #8c8c8c;border-radius:4px;display:inline-block"></span>
+      <img src="assets/portail/chevron.svg" alt="" style="width:14px;height:14px">
+    </div>
+    <div id="cfm" style="display:none;position:absolute;z-index:4;left:0;top:0;width:412px;height:907px;">
+      <div style="position:absolute;left:0;top:24px;width:412px;height:56px;background:#f7f7f7;display:flex;align-items:center;padding:0 4px 0 16px;box-sizing:border-box;">
+        <span style="flex:1;font:700 18px/1.25 Montserrat,sans-serif;color:#353535;letter-spacing:-.18px;">Vente</span>
+        <img src="assets/mire/imgHome.svg" alt="" style="width:24px;height:24px;margin-right:12px;">
+      </div>
+      <div style="position:absolute;left:0;top:0;width:412px;height:871px;background:rgba(60,60,60,.5);"></div>
+      <div class="sheet" style="position:absolute;left:0;top:323px;width:412px;height:548px;background:#fff;border-radius:32px 32px 0 0;">
+      <div style="position:absolute;left:162px;top:16px;width:88px;height:4px;background:#ebebeb;border-radius:100px;"></div>
+      <div style="position:absolute;left:24px;top:60px;display:flex;align-items:center;gap:4px;height:24px;">
+        <img src="assets/confirmation/check-circle.svg" alt="" style="width:24px;height:24px;">
+        <span style="font:700 16px/1.45 Roboto,sans-serif;color:#0b7c29;white-space:nowrap;">Le produit a bien été ajouté au panier</span>
+      </div>
+      <div style="position:absolute;left:24px;top:108px;width:364px;height:102px;background:#fff;border-radius:8px;box-shadow:0 1px 12px rgba(60,60,60,.2);padding:16px;display:flex;gap:8px;align-items:flex-start;">
+        <img src="assets/gamme-pap/gamme-pap-200.png" alt="" style="width:64px;height:64px;flex-shrink:0;">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <span style="font:700 16px/1.45 Roboto,sans-serif;color:#003da5;text-transform:uppercase;">PRET-A-POSTER - LETTRE SERVICE PLUS 20G DL</span>
+          <span style="font:700 14px/1.45 Roboto,sans-serif;color:#706f6f;">1,72€ TTC</span>
+        </div>
+      </div>
+      <div style="position:absolute;left:24px;top:235px;font:700 16px/1.45 Roboto,sans-serif;color:#3c3c3c;">Solution recommandée</div>
+      <div style="position:absolute;left:24px;top:273px;width:364px;height:165px;background:#fff;border:1px solid #ebebeb;border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;gap:8px;align-items:flex-start;">
+          <img src="assets/gamme-pap/gamme-pap-200.png" alt="" style="width:64px;height:64px;flex-shrink:0;">
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <span style="font:700 16px/1.45 Roboto,sans-serif;color:#003da5;text-transform:uppercase;">PRET-A-POSTER - LETTRE SERVICE PLUS 20G DL</span>
+            <span style="font:700 14px/1.45 Roboto,sans-serif;color:#706f6f;">3,65 € TTC</span>
+          </div>
+        </div>
+        <button class="hot" id="btn-remplacer" style="height:46px;width:100%;background:#fff;border:1px solid #003da5;border-radius:8px;font:700 16px/1.45 Roboto,sans-serif;color:#003da5;cursor:pointer;">Remplacer</button>
+      </div>
+      <button class="hot" id="btn-voirpanier-1" style="position:absolute;left:24px;top:463px;width:364px;height:48px;background:#003da5;border:0;border-radius:8px;font:700 16px/1.45 Roboto,sans-serif;color:#fff;cursor:pointer;">Voir le panier</button>
+    </div>
+    </div>
+    <div id="cfmR" style="display:none;position:absolute;z-index:4;left:0;top:0;width:412px;height:907px;">
+      <div style="position:absolute;left:0;top:24px;width:412px;height:56px;background:#f7f7f7;display:flex;align-items:center;padding:0 4px 0 16px;box-sizing:border-box;">
+        <span style="flex:1;font:700 18px/1.25 Montserrat,sans-serif;color:#353535;letter-spacing:-.18px;">Vente</span>
+        <img src="assets/mire/imgHome.svg" alt="" style="width:24px;height:24px;margin-right:12px;">
+      </div>
+      <div style="position:absolute;left:0;top:0;width:412px;height:871px;background:rgba(60,60,60,.5);"></div>
+      <div style="position:absolute;left:0;top:553px;width:412px;height:318px;background:#fff;border-radius:32px 32px 0 0;">
+        <div style="position:absolute;left:162px;top:16px;width:88px;height:4px;background:#ebebeb;border-radius:100px;"></div>
+        <div style="position:absolute;left:24px;top:60px;display:flex;align-items:center;gap:4px;height:24px;">
+          <img src="assets/confirmation/check-circle.svg" alt="" style="width:24px;height:24px;">
+          <span style="font:700 16px/1.45 Roboto,sans-serif;color:#0b7c29;white-space:nowrap;">Le produit a bien été remplacé</span>
+        </div>
+        <div style="position:absolute;left:24px;top:108px;width:364px;height:102px;background:#fff;border-radius:8px;box-shadow:0 1px 12px rgba(60,60,60,.2);padding:16px;display:flex;gap:8px;align-items:flex-start;">
+          <img src="assets/gamme-pap/gamme-pap-200.png" alt="" style="width:64px;height:64px;flex-shrink:0;">
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <span style="font:700 16px/1.45 Roboto,sans-serif;color:#003da5;text-transform:uppercase;">PRET-A-POSTER - LETTRE SERVICE PLUS 20G DL</span>
+            <span style="font:700 14px/1.45 Roboto,sans-serif;color:#706f6f;">1,72€ TTC</span>
+          </div>
+        </div>
+        <button class="hot" id="btn-voirpanier-2" style="position:absolute;left:24px;top:233px;width:364px;height:48px;background:#003da5;border:0;border-radius:8px;font:700 16px/1.45 Roboto,sans-serif;color:#fff;cursor:pointer;">Voir le panier</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. PANIER (capture Figma, à reconstruire) -->
+    <section class="scr" id="scr-panier" style="left:12px;top:8px;width:412px;height:916px;background:#f7f7f7;overflow:hidden;font-family:Roboto,sans-serif;color:#3c3c3c;"><div id="panier-scroll" style="position:absolute;left:0;top:80px;width:412px;height:717px;overflow-y:auto;overflow-x:hidden;background:#f7f7f7;"><div id="panier-inner" style="position:relative;width:412px;height:880px;"><div style="position:absolute;left:0;top:0px;width:412px;height:138px;background:#fff;"></div><img src="assets/panier/hf_compte_part_versionAplatie.svg" alt="" style="position:absolute;left:21.5px;top:16px;width:37px;height:48px;"><div style="position:absolute;left:72px;top:18.5px;width:324px;height:23px;font-family:Roboto,sans-serif;font-weight:700;font-size:16px;line-height:23px;color:#003da5;">BERTHIER Camille</div><div style="position:absolute;left:72px;top:41.5px;width:324px;height:20px;font-family:Roboto,sans-serif;font-size:14px;line-height:20px;color:#353535;">Particulier</div><div style="position:absolute;left:0;top:80px;width:412px;height:1px;background:#e2e2e2;"></div><button class="hot" id="btn-mise-attente" style="position:absolute;left:16px;top:97px;width:156px;height:24px;padding:0;font-family:Roboto,sans-serif;display:flex;align-items:center;gap:8px;padding:2px 8px;box-sizing:border-box;background:transparent;border:0;font-weight:700;font-size:16px;line-height:20px;color:#0058e1;"><img src="assets/portail/clock.svg" alt="" style="width:20px;height:20px;flex-shrink:0;"><span>Mise en attente</span></button><button class="hot" id="btn-transferer" style="position:absolute;left:212px;top:97px;width:184px;height:24px;padding:0;font-family:Roboto,sans-serif;display:flex;align-items:center;gap:8px;padding:2px 8px;box-sizing:border-box;background:transparent;border:0;font-weight:700;font-size:16px;line-height:20px;color:#0058e1;white-space:nowrap;"><img src="assets/panier/imgMobileArrowOut.svg" alt="" style="width:20px;height:20px;flex-shrink:0;"><span>Transférer ce client</span></button><div style="position:absolute;left:0;top:137px;width:412px;height:1px;background:#e2e2e2;"></div><div style="position:absolute;left:0;top:154px;width:412px;height:161px;background:#fff;"></div><div id="prod-line" style="position:absolute;left:0;top:0;width:412px;height:0;"><img src="assets/gamme-pap/gamme-pap-200.png" alt="" style="position:absolute;left:16px;top:178px;width:40px;height:40px;"><div style="position:absolute;left:72px;top:178px;width:220px;height:48px;font-family:Roboto,sans-serif;display:flex;align-items:center;font-weight:700;font-size:16px;line-height:23px;color:#3c3c3c;">PRET-A-POSTER - LETTRE SERVICE PLUS 20G DL</div><button class="hot" id="btn-trash" style="position:absolute;left:348px;top:178px;width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;border:0;"><img src="assets/panier/imgTrash.svg" alt="" style="position:absolute;left:12px;top:12px;width:24px;height:24px;"></button><div style="position:absolute;left:72px;top:242px;width:142px;height:48px;box-sizing:border-box;border:1px solid #636363;border-radius:8px;background:#fff;"><button class="hot" id="btn-minus" aria-label="Retirer un article" style="position:absolute;left:8px;top:0;width:40px;height:46px;padding:0;background:transparent;border:0;display:flex;align-items:center;justify-content:center;"><img src="assets/panier/imgMinus.svg" alt="" style="width:24px;height:24px;"></button><div style="position:absolute;left:50px;top:0;width:40px;height:46px;display:flex;align-items:center;justify-content:center;font:400 16px/23px Roboto,sans-serif;color:#636363;"><span id="qty-val">1</span></div><button class="hot" id="btn-plus" aria-label="Ajouter un article" style="position:absolute;left:92px;top:0;width:40px;height:46px;padding:0;background:transparent;border:0;display:flex;align-items:center;justify-content:center;"><img src="assets/panier/imgPlus.svg" alt="" style="width:24px;height:24px;"></button></div>
+  <div style="position:absolute;left:222px;top:243px;width:174px;height:26px;font-family:Roboto,sans-serif;font-weight:700;font-size:18px;line-height:26px;color:#3c3c3c;text-align:right;"><span id="amt-unit">1,72 €</span></div><div style="position:absolute;left:222px;top:267px;width:174px;height:15px;font-family:Roboto,sans-serif;font-size:12px;line-height:15px;color:#706f6f;text-align:right;">Prix TTC</div></div><div id="pap-line" style="display:none;position:absolute;left:0;top:314px;width:412px;height:161px;background:#fff;"><img src="assets/fiche-pap/gamme-pap-88.png" alt="" style="position:absolute;left:16px;top:20px;width:40px;height:40px;"><div style="position:absolute;left:72px;top:17px;width:260px;font-family:Roboto,sans-serif;font-weight:700;font-size:16px;line-height:23px;color:#3c3c3c;">PAP VERT SUIVI (2023 SD) 20G DL PAPIER LOT 10</div><button class="hot" id="btn-pap-trash" aria-label="Supprimer" style="position:absolute;left:348px;top:16px;width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;border:0;"><img src="assets/panier/imgTrash.svg" alt="" style="width:24px;height:24px;"></button><div style="position:absolute;left:72px;top:98px;font-family:Roboto,sans-serif;font-size:14px;line-height:20px;color:#636363;">Quantité : 1</div><div style="position:absolute;left:222px;top:81px;width:174px;height:26px;font-family:Roboto,sans-serif;font-weight:700;font-size:18px;line-height:26px;color:#3c3c3c;text-align:right;">1,72 €</div><div style="position:absolute;left:222px;top:111px;width:174px;height:15px;font-family:Roboto,sans-serif;font-size:12px;line-height:15px;color:#706f6f;text-align:right;">Prix unitaire</div></div><div id="panier-below" style="position:absolute;left:0;top:0;width:412px;"><div style="position:absolute;left:0;top:314px;width:412px;height:1px;background:#e2e2e2;"></div><div style="position:absolute;left:0;top:331px;width:412px;height:279px;background:#fff;"></div><div style="position:absolute;left:16px;top:347px;width:380px;height:23px;font-family:Roboto,sans-serif;font-weight:700;font-size:16px;line-height:23px;color:#3c3c3c;">Rebond personnalisé</div><div id="car-scroll" class="noscroll" style="position:absolute;left:0;top:379px;width:412px;height:215px;overflow-x:auto;overflow-y:hidden;display:flex;gap:10px;padding:0 16px;box-sizing:border-box;"><div style="position:relative;flex:0 0 274px;height:215px;"><div style="position:absolute;left:0;top:0;width:274px;height:215px;box-sizing:border-box;"><div style="position:absolute;left:0;top:0;width:274px;height:167px;background:#eef0ff;border-radius:8px 8px 0 0;"><img src="assets/panier/gamme-lpm.png" alt="" style="position:absolute;left:16px;top:16px;width:40px;height:40px;"><div style="position:absolute;left:64px;top:16px;width:194px;height:79px;display:flex;flex-direction:column;justify-content:center;gap:4px;"><div style="font-family:Roboto,sans-serif;font-weight:700;font-size:14px;line-height:20px;color:#003da5;text-transform:uppercase;">OFFRE BBOX LA POSTE MOBILE</div><div style="font-family:Roboto,sans-serif;font-size:12px;line-height:15px;color:#706f6f;">15,99€ TTC</div></div><button class="hot" id="btn-souscrire" style="position:absolute;left:16px;top:103px;width:242px;height:48px;padding:0;font-family:Montserrat,Roboto,sans-serif;box-sizing:border-box;background:transparent;border:1px solid #003da5;border-radius:8px;font-weight:700;font-size:16px;line-height:24px;color:#003da5;">Souscrire</button></div><div style="position:absolute;left:0;top:167px;width:274px;height:48px;box-sizing:border-box;background:#fff;border:1px solid #e2e2e2;border-top:0;border-radius:0 0 8px 8px;"><button class="hot" id="btn-argu-bbox" style="position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:transparent;border:0;font-family:Roboto,sans-serif;font-weight:700;font-size:16px;line-height:20px;color:#0058e1;"><span>Voir l’argumentaire</span><img src="assets/panier/imgArrow.svg" alt="" style="width:20px;height:20px;"></button></div></div></div><div style="position:relative;flex:0 0 274px;height:215px;"><div style="position:absolute;left:0;top:0;width:274px;height:215px;box-sizing:border-box;"><div style="position:absolute;left:0;top:0;width:274px;height:167px;background:#eef0ff;border-radius:8px 8px 0 0;"><img src="assets/panier/gamme-colissimo.png" alt="" style="position:absolute;left:16px;top:16px;width:40px;height:40px;"><div style="position:absolute;left:64px;top:16px;width:162px;height:79px;display:flex;flex-direction:column;justify-content:center;gap:4px;"><div style="font-family:Roboto,sans-serif;font-weight:700;font-size:14px;line-height:20px;color:#003da5;text-transform:uppercase;">PAP VERT SUIVI (2023 SD) 20G DL PAPIER LOT 10</div><div style="font-family:Roboto,sans-serif;font-size:12px;line-height:15px;color:#706f6f;">14,00 € TTC</div></div><button class="hot" id="btn-ajouter-pap" style="position:absolute;left:16px;top:103px;width:242px;height:48px;padding:0;font-family:Montserrat,Roboto,sans-serif;box-sizing:border-box;background:transparent;border:1px solid #003da5;border-radius:8px;font-weight:700;font-size:16px;line-height:24px;color:#003da5;">Ajouter au panier</button></div><div style="position:absolute;left:0;top:167px;width:274px;height:48px;box-sizing:border-box;background:#fff;border:1px solid #e2e2e2;border-top:0;border-radius:0 0 8px 8px;"><button class="hot" id="btn-argu-pap-fiche" style="position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:transparent;border:0;font-family:Roboto,sans-serif;font-weight:700;font-size:16px;line-height:20px;color:#0058e1;"><span>Voir l’argumentaire</span><img src="assets/panier/imgArrow.svg" alt="" style="width:20px;height:20px;"></button></div></div></div></div><div style="position:absolute;left:0;top:626px;width:412px;height:123px;background:#fff;"></div><div style="position:absolute;left:0;top:626px;width:412px;height:123px;"><div style="position:absolute;left:16px;top:16px;width:180px;height:26px;font-family:Roboto,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;font-size:18px;line-height:26px;color:#3c3c3c;white-space:nowrap;"><b style="font-weight:700;"><span id="amt-ht">1,72 €</span></b> <span>HT</span></div><div style="position:absolute;left:206px;top:16px;width:1px;height:26px;background:#e2e2e2;"></div><div style="position:absolute;left:222px;top:16px;width:174px;height:26px;font-family:Roboto,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;font-size:18px;line-height:26px;color:#3c3c3c;white-space:nowrap;"><span>TVA</span> <b style="font-weight:700;">0,00 €</b></div><button class="hot" id="btn-regler" style="position:absolute;left:16px;top:58px;width:380px;height:48px;padding:0;font-family:Montserrat,Roboto,sans-serif;background:#003da5;border:0;border-radius:8px;font-weight:700;font-size:16px;line-height:24px;color:#fff;white-space:nowrap;">Régler <span id="amt-ttc" style="margin-left:4px;">1,72 €</span> TTC</button></div><div style="position:absolute;left:0;top:749px;width:412px;height:1px;background:#e2e2e2;"></div></div></div></div><div style="position:absolute;left:0;top:0;width:412px;height:24px;background:#000;z-index:3;"><span style="position:absolute;left:16px;top:4px;font:500 13px/13px Roboto,sans-serif;color:#fff;">9:30</span><img src="assets/portail/wifi.svg" alt="" style="position:absolute;left:352px;top:5px;width:14px;height:14px;filter:invert(1);"><img src="assets/portail/signal.svg" alt="" style="position:absolute;left:366px;top:5px;width:14px;height:14px;filter:invert(1);"><img src="assets/portail/battery.svg" alt="" style="position:absolute;left:380px;top:5px;width:14px;height:14px;filter:invert(1);"></div><div style="position:absolute;left:0;top:24px;width:412px;height:56px;background:#fff;border-bottom:1px solid #e2e2e2;box-sizing:border-box;z-index:3;"><div style="position:absolute;left:16px;top:16px;width:200px;height:23px;font-family:Montserrat,Roboto,sans-serif;font-weight:700;font-size:18px;line-height:23px;letter-spacing:-0.18px;color:#003da5;">Panier</div><button class="hot" id="btn-bulb" style="position:absolute;left:264px;top:4px;width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;border:0;"><img src="assets/portail/bulb-on.svg" alt="" style="position:absolute;left:0px;top:0px;width:24px;height:24px;"></button><button class="hot" id="btn-notif" style="position:absolute;left:312px;top:4px;width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;border:0;"><img src="assets/portail/notification.svg" alt="" style="position:absolute;left:0px;top:0px;width:24px;height:24px;"></button><button class="hot" id="btn-settings" style="position:absolute;left:360px;top:4px;width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;border:0;"><img src="assets/portail/settings.svg" alt="" style="position:absolute;left:0px;top:0px;width:24px;height:24px;"></button></div><div style="position:absolute;left:0;top:797px;width:412px;height:72px;background:#fff;border-top:1px solid #e2e2e2;box-sizing:border-box;z-index:2;"></div><button class="hot" id="btn-nav-accueil" style="position:absolute;left:0.5px;top:797px;width:103px;height:72px;z-index:4;z-index:4;background:transparent;border:0;padding:0;"><img src="assets/portail/icon-home.svg" alt="" style="position:absolute;left:39px;top:12px;width:24px;height:24px;"><span style="position:absolute;left:0;top:40px;width:103px;text-align:center;font-family:Roboto,sans-serif;font-weight:400;font-size:14px;line-height:20px;color:#353535;">Accueil</span></button><button class="hot" id="btn-nav-recherche" style="position:absolute;left:103.5px;top:797px;width:103px;height:72px;z-index:4;background:transparent;border:0;padding:0;"><img src="assets/portail/icon-search.svg" alt="" style="position:absolute;left:39px;top:12px;width:24px;height:24px;"><span style="position:absolute;left:0;top:40px;width:103px;text-align:center;font-family:Roboto,sans-serif;font-weight:400;font-size:14px;line-height:20px;color:#353535;">Recherche</span></button><button class="hot" id="btn-nav-gestion" style="position:absolute;left:206.5px;top:797px;width:103px;height:72px;z-index:4;background:transparent;border:0;padding:0;"><img src="assets/portail/icon-gestion.svg" alt="" style="position:absolute;left:39px;top:12px;width:24px;height:24px;"><span style="position:absolute;left:0;top:40px;width:103px;text-align:center;font-family:Roboto,sans-serif;font-weight:400;font-size:14px;line-height:20px;color:#353535;">Gestion</span></button><button class="hot" id="btn-nav-panier" style="position:absolute;left:309.5px;top:797px;width:103px;height:72px;z-index:4;background:transparent;border:0;padding:0;"><img src="assets/portail/basket.svg" alt="" style="position:absolute;left:39px;top:12px;width:24px;height:24px;"><span style="position:absolute;left:51px;top:12px;min-width:17px;height:12px;box-sizing:border-box;padding:1px 3px;border-radius:18px;background:#b60b0b;color:#fff;font:400 8px/10px Roboto,sans-serif;text-align:center;white-space:nowrap;">1</span><span style="position:absolute;left:0;top:40px;width:103px;text-align:center;font-family:Roboto,sans-serif;font-weight:700;font-size:14px;line-height:20px;color:#003da5;">Panier</span></button><div style="position:absolute;left:171px;top:762px;width:70px;height:70px;border-radius:50%;background:#fff;z-index:3;"></div><button class="hot" id="btn-fab-panier" aria-label="Scanner" style="position:absolute;left:178px;top:769px;width:56px;height:56px;border-radius:50%;background:#ffcb05;border:0;padding:0;display:flex;align-items:center;justify-content:center;z-index:4;"><img src="assets/portail/barcode.svg" alt="" style="width:24px;height:24px;"></button><div style="position:absolute;left:0;top:868px;width:412px;height:48px;background:#f2f2f2;z-index:3;"><svg style="position:absolute;left:0;top:0" width="412" height="48" viewBox="0 0 412 48" fill="none" stroke="#8c8c8c" stroke-width="1.5" stroke-linecap="round"><path d="M96 17v14M100 17v14M104 17v14"/><rect x="198" y="17" width="13" height="14" rx="4"/><path d="M309 17l-7 7 7 7"/></svg></div></section>
+
+  <!-- 7. FICHE PRODUIT - BBOX (maquette Figma 4690:97510, RAG Commercial) -->
+  <section class="scr" id="scr-fiche" style="left:12px;top:8px;width:412px;height:916px;background:#fff;overflow:hidden;font-family:Roboto,sans-serif;color:#353535;">
+    <!-- barre de statut -->
+    <div style="position:absolute;left:0;top:0;width:412px;height:24px;background:#000;z-index:3;">
+      <span style="position:absolute;left:16px;top:4px;font:500 13px/13px Roboto,sans-serif;color:#fff;">9:30</span>
+      <img src="assets/portail/wifi.svg" alt="" style="position:absolute;left:350px;top:5px;width:14px;height:14px;filter:invert(1);">
+      <img src="assets/portail/signal.svg" alt="" style="position:absolute;left:368px;top:5px;width:14px;height:14px;filter:invert(1);">
+      <img src="assets/portail/battery.svg" alt="" style="position:absolute;left:386px;top:5px;width:14px;height:14px;filter:invert(1);">
+    </div>
+    <!-- barre supérieure -->
+    <div style="position:absolute;left:0;top:24px;width:412px;height:56px;background:#fff;z-index:3;">
+      <button class="hot" id="btn-fiche-close" aria-label="Fermer" style="position:absolute;left:4px;top:0;width:48px;height:48px;background:transparent;border:0;padding:0;">
+        <svg style="position:absolute;left:12px;top:12px" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#003da5" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+      </button>
+      <div style="position:absolute;left:60px;top:15px;font:700 20px/25px Montserrat,Roboto,sans-serif;color:#003da5;letter-spacing:-0.2px;white-space:nowrap;">Rebond personnalisé</div>
+    </div>
+    <!-- contenu défilant (y de la maquette - 80) -->
+    <div id="fiche-scroll" style="position:absolute;left:0;top:80px;width:412px;height:680px;overflow-y:auto;overflow-x:hidden;background:#fff;">
+      <div style="position:relative;width:412px;height:1274px;">
+        <img src="assets/fiche/logo-lpm.png" alt="La Poste Mobile" style="position:absolute;left:161px;top:41px;width:90px;height:50px;">
+        <div style="position:absolute;left:0;top:126px;width:412px;text-align:center;font:700 20px/25px Montserrat,Roboto,sans-serif;color:#003da5;letter-spacing:-0.2px;">BBOX PRO</div>
+        <div style="position:absolute;left:104px;top:167px;display:flex;gap:8px;">
+          <span style="display:inline-block;height:24px;box-sizing:border-box;padding:2px 8px;border-radius:8px;background:#0058e1;color:#fff;font:400 14px/20px Roboto,sans-serif;">Fibre</span>
+          <span style="display:inline-block;height:24px;box-sizing:border-box;padding:2px 8px;border-radius:8px;background:#e2f6e2;color:#007f00;font:400 14px/20px Roboto,sans-serif;white-space:nowrap;">Engagement 12 mois</span>
+        </div>
+        <!-- accroche -->
+        <div style="position:absolute;left:17px;top:226px;width:378px;height:135px;box-sizing:border-box;background:#e5f2ff;border-radius:12px;">
+          <svg style="position:absolute;left:62px;top:16px" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#006bd4" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5c-4.7 0-8.5 3.1-8.5 7 0 2 1 3.8 2.6 5l-.6 3.5 3.6-1.9c.9.2 1.9.4 2.9.4 4.7 0 8.5-3.1 8.5-7s-3.8-7-8.5-7z"/><circle cx="8.5" cy="10.5" r=".9" fill="#006bd4"/><circle cx="12" cy="10.5" r=".9" fill="#006bd4"/><circle cx="15.5" cy="10.5" r=".9" fill="#006bd4"/></svg>
+          <div style="position:absolute;left:94px;top:16px;font:700 18px/26px Roboto,sans-serif;color:#006bd4;white-space:nowrap;">Accompagnement</div>
+          <div style="position:absolute;left:20px;top:50px;width:338px;text-align:center;font:700 18px/23px Montserrat,Roboto,sans-serif;color:#353535;letter-spacing:-0.18px;">Pour votre activité, une connexion fiable et performante est essentielle.</div>
+        </div>
+        <!-- bénéfices -->
+        <div style="position:absolute;left:16px;top:385px;font:700 18px/23px Montserrat,Roboto,sans-serif;color:#353535;letter-spacing:-0.18px;">Bénéfices clients</div>
+        <div style="position:absolute;left:16px;top:432px;width:380px;height:267px;box-sizing:border-box;border:1px solid #e2e2e2;border-radius:8px;">
+          <svg style="position:absolute;left:11px;top:22px" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#353535" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div style="position:absolute;left:55px;top:11px;width:308px;font:400 16px/23px Roboto,sans-serif;color:#353535;"><b style="font-weight:700;">Continuité d’activité</b><br>Activité poursuivie en cas de coupure réseau, sans action du client.</div><div style="position:absolute;left:0;top:89px;width:378px;height:1px;background:#e2e2e2;"></div><svg style="position:absolute;left:11px;top:108px" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#353535" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div style="position:absolute;left:55px;top:97px;width:308px;font:400 16px/23px Roboto,sans-serif;color:#353535;"><b style="font-weight:700;">Joignabilité préservée</b><br>Gestion des appels entrants pour limiter les appels manqués.</div><div style="position:absolute;left:0;top:175px;width:378px;height:1px;background:#e2e2e2;"></div><svg style="position:absolute;left:11px;top:194px" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#353535" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div style="position:absolute;left:55px;top:183px;width:308px;font:400 16px/23px Roboto,sans-serif;color:#353535;"><b style="font-weight:700;">Wi‑Fi invité sécurisé</b><br>Protège le réseau, les équipements et les données de l’entreprise.</div>
+        </div>
+        <!-- bon à savoir -->
+        <div style="position:absolute;left:16px;top:715px;width:380px;height:132px;box-sizing:border-box;padding:12px;border:1px solid #e2e2e2;border-radius:8px;background:#fff;">
+          <img src="assets/portail/bulb-on.svg" alt="" style="position:absolute;left:12px;top:12px;width:20px;height:20px;">
+          <div style="position:absolute;left:40px;top:14px;font:700 14px/20px Roboto,sans-serif;color:#003da5;">Bon à savoir</div>
+          <ul style="position:absolute;left:12px;top:42px;width:356px;margin:0;padding-left:20px;font:400 14px/20px Roboto,sans-serif;color:#353535;"><li>Vérifier l’adresse, la technologie disponible, le SIRET et les justificatifs requis.</li><li>Ne pas présenter comme incluses : cybersécurité, support premium, installation sur site.</li></ul>
+        </div>
+        <!-- caractéristiques -->
+        <div style="position:absolute;left:16px;top:863px;font:700 18px/23px Montserrat,Roboto,sans-serif;color:#353535;letter-spacing:-0.18px;">Caractéristiques</div>
+        <div style="position:absolute;left:16px;top:918px;width:380px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;box-sizing:border-box;height:47px;padding:12px 16px;background:#f6f6f6;border-radius:12px;font:400 16px/23px Roboto,sans-serif;color:#353535;"><b style="font-weight:700;">Tarif</b><span style="text-align:right;">44,99 € HT/mois</span></div><div style="display:flex;justify-content:space-between;align-items:center;box-sizing:border-box;height:47px;padding:12px 16px;font:400 16px/23px Roboto,sans-serif;color:#353535;"><b style="font-weight:700;">Engagement</b><span style="text-align:right;">12 mois</span></div><div style="display:flex;justify-content:space-between;align-items:center;box-sizing:border-box;height:47px;padding:12px 16px;background:#f6f6f6;border-radius:12px;font:400 16px/23px Roboto,sans-serif;color:#353535;"><b style="font-weight:700;">Débit</b><span style="text-align:right;">Fibre jusqu’à 2 Gb/s</span></div><div style="display:flex;justify-content:space-between;align-items:center;box-sizing:border-box;height:47px;padding:12px 16px;font:400 16px/23px Roboto,sans-serif;color:#353535;"><b style="font-weight:700;">Mois offerts</b><span style="text-align:right;">Deux mois offerts</span></div><div style="display:flex;justify-content:space-between;align-items:center;box-sizing:border-box;height:78px;padding:12px 16px;background:#f6f6f6;border-radius:12px;font:400 16px/23px Roboto,sans-serif;color:#353535;"><b style="font-weight:700;">Frais d’accès</b><span style="text-align:right;">Offerts jusqu’au 31/12/2026<br>puis 49 € HT</span></div><div style="display:flex;justify-content:space-between;align-items:center;box-sizing:border-box;height:47px;padding:12px 16px;font:400 16px/23px Roboto,sans-serif;color:#353535;"><b style="font-weight:700;">Résiliation</b><span style="text-align:right;">Préavis de 3 mois</span></div>
+        </div>
+      </div>
+    </div>
+    <!-- actions sticky -->
+    <div style="position:absolute;left:0;top:760px;width:412px;height:156px;box-sizing:border-box;padding:24px;background:#fff;z-index:2;">
+      <button class="hot" id="btn-fiche-souscrire" style="display:block;width:364px;height:48px;background:#003da5;border:0;border-radius:8px;font:700 16px/24px Montserrat,Roboto,sans-serif;color:#fff;">Souscrire</button>
+      <button class="hot" id="btn-fiche-retour" style="display:block;width:364px;height:48px;margin-top:12px;box-sizing:border-box;background:#fff;border:1px solid #003da5;border-radius:8px;font:700 16px/24px Montserrat,Roboto,sans-serif;color:#003da5;">Retour au panier</button>
+    </div>
+  </section>
+  <section class="scr" id="scr-fiche-pap" style="left:12px;top:8px;width:412px;height:916px;background:#fff;overflow:hidden;font-family:Roboto,sans-serif;color:#353535;"><div style="position:absolute;left:0;top:0;width:412px;height:24px;background:#000;z-index:3;">
+      <span style="position:absolute;left:16px;top:4px;font:500 13px/13px Roboto,sans-serif;color:#fff;">9:30</span>
+      <img src="assets/portail/wifi.svg" alt="" style="position:absolute;left:350px;top:5px;width:14px;height:14px;filter:invert(1);">
+      <img src="assets/portail/signal.svg" alt="" style="position:absolute;left:368px;top:5px;width:14px;height:14px;filter:invert(1);">
+      <img src="assets/portail/battery.svg" alt="" style="position:absolute;left:386px;top:5px;width:14px;height:14px;filter:invert(1);">
+    </div><div style="position:absolute;left:0;top:24px;width:412px;height:56px;background:#fff;box-sizing:border-box;z-index:3;"><button class="hot" id="btn-pap-close" aria-label="Fermer" style="position:absolute;left:0;top:4px;position:absolute;left:4px;top:0;width:48px;height:48px;background:transparent;border:0;padding:0;">
+        <svg style="position:absolute;left:12px;top:12px" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#003da5" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+      </button><div style="position:absolute;left:60px;top:15px;width:330px;height:25px;font-family:Montserrat,Roboto,sans-serif;font-weight:700;font-size:20px;line-height:25px;letter-spacing:-0.2px;color:#003da5;white-space:nowrap;">Rebond personnalisé</div></div><div id="fiche-pap-scroll" style="position:absolute;left:0;top:80px;width:412px;height:680px;overflow-y:auto;background:#fff;"><div style="position:relative;width:412px;height:1320px;"><img src="assets/fiche-pap/gamme-pap-88.png" alt="" style="position:absolute;left:162px;top:22px;width:88px;height:88px;"><div style="position:absolute;left:72px;top:126px;width:268px;height:43px;font-family:Montserrat,Roboto,sans-serif;font-weight:700;font-size:20px;line-height:25px;letter-spacing:-0.2px;color:#003da5;text-align:center;">PAP VERT SUIVI (2023 SD) 20G DL PAPIER LOT 10</div><div style="position:absolute;left:16px;top:185px;width:380px;height:26px;display:flex;align-items:center;justify-content:center;gap:8px;"><span style="display:flex;align-items:center;height:24px;padding:2px 8px;box-sizing:border-box;border-radius:8px;background:#0058e1;color:#fff;font-family:Roboto,sans-serif;font-size:14px;line-height:20px;white-space:nowrap;">Lettre verte</span><span style="display:flex;align-items:center;height:24px;padding:2px 8px;box-sizing:border-box;border-radius:8px;background:#e2f6e2;color:#007f00;font-family:Roboto,sans-serif;font-size:14px;line-height:20px;white-space:nowrap;">J+3</span><span style="font-family:Roboto,sans-serif;font-weight:700;font-size:18px;line-height:26px;color:#353535;margin-left:8px;white-space:nowrap;">1,72 €</span></div><div style="position:absolute;left:17px;top:244px;width:378px;height:181px;box-sizing:border-box;padding:16px 20px;border-radius:12px;background:#e5f2ff;display:flex;flex-direction:column;align-items:center;gap:8px;"><div style="display:flex;align-items:center;gap:8px;height:26px;"><img src="assets/fiche-pap/message-circle.svg" alt="" style="width:24px;height:24px;"><span style="font-family:Roboto,sans-serif;font-weight:700;font-size:18px;line-height:26px;color:#006bd4;white-space:nowrap;">Accompagnement</span></div><p style="margin:0;width:338px;font-family:Montserrat,Roboto,sans-serif;font-weight:700;font-size:18px;line-height:23px;letter-spacing:-0.18px;color:#353535;text-align:center;">Envoyez vos courriers en toute tranquillité.</p></div><div style="position:absolute;left:16px;top:449px;width:380px;height:23px;font-family:Montserrat,Roboto,sans-serif;font-weight:700;font-size:18px;line-height:23px;letter-spacing:-0.18px;color:#353535;">Bénéfices clients</div><div style="position:absolute;left:16px;top:496px;width:380px;height:267px;box-sizing:border-box;border:1px solid #e2e2e2;border-radius:8px;background:#fff;overflow:hidden;"><div style="position:absolute;left:0;top:0;width:378px;height:265px;"><div style="position:absolute;left:0;top:12px;width:378px;height:69px;"><div style="position:absolute;left:12px;top:0;width:48px;height:48px;"><img src="assets/fiche-pap/check.svg" alt="" style="position:absolute;left:12px;top:12px;width:24px;height:24px;"></div><div style="position:absolute;left:70px;top:0;width:296px;height:69px;display:flex;flex-direction:column;justify-content:center;font-family:Roboto,sans-serif;font-size:16px;line-height:23px;color:#353535;"><b style="font-weight:700;">Prêt à l’emploi</b><span>Enveloppe préaffranchie, sans timbre à coller.</span></div></div><div style="position:absolute;left:0;top:89px;width:378px;height:1px;background:#e2e2e2;"></div><div style="position:absolute;left:0;top:98px;width:378px;height:69px;"><div style="position:absolute;left:12px;top:0;width:48px;height:48px;"><img src="assets/fiche-pap/check.svg" alt="" style="position:absolute;left:12px;top:12px;width:24px;height:24px;"></div><div style="position:absolute;left:70px;top:0;width:296px;height:69px;display:flex;flex-direction:column;justify-content:center;font-family:Roboto,sans-serif;font-size:16px;line-height:23px;color:#353535;"><b style="font-weight:700;">Preuves numériques</b><span>Justificatifs de dépôt et de réception consultables en ligne.</span></div></div><div style="position:absolute;left:0;top:175px;width:378px;height:1px;background:#e2e2e2;"></div><div style="position:absolute;left:0;top:184px;width:378px;height:69px;"><div style="position:absolute;left:12px;top:0;width:48px;height:48px;"><img src="assets/fiche-pap/check.svg" alt="" style="position:absolute;left:12px;top:12px;width:24px;height:24px;"></div><div style="position:absolute;left:70px;top:0;width:296px;height:69px;display:flex;flex-direction:column;justify-content:center;font-family:Roboto,sans-serif;font-size:16px;line-height:23px;color:#353535;"><b style="font-weight:700;">Éco-conçu</b><span>Papier issu de forêts gérées durablement, 100 % recyclable.</span></div></div></div></div><div style="position:absolute;left:16px;top:779px;width:380px;height:132px;box-sizing:border-box;padding:12px;border:1px solid #e2e2e2;border-radius:8px;background:#fff;"><div style="display:flex;align-items:center;gap:8px;height:20px;"><img src="assets/portail/bulb-on.svg" alt="" style="width:20px;height:20px;"><span style="font-family:Roboto,sans-serif;font-weight:700;font-size:14px;line-height:20px;color:#003da5;">Bon à savoir</span></div><ul style="margin:8px 0 0;padding-left:21px;font-family:Roboto,sans-serif;font-size:14px;line-height:20px;color:#353535;"><li>Validité : la fiche indique « Non », alors que la description évoque une validité permanente.</li><li>Options non disponibles : assurance, bulle, accusé de réception.</li></ul></div><div style="position:absolute;left:16px;top:935px;width:380px;height:23px;font-family:Montserrat,Roboto,sans-serif;font-weight:700;font-size:18px;line-height:23px;letter-spacing:-0.18px;color:#353535;">Caractéristiques</div><div style="position:absolute;left:16px;top:982px;width:380px;height:313px;"><div style="position:absolute;left:0;top:0px;width:380px;height:47px;box-sizing:border-box;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f6f6f6;border-radius:12px;font-family:Roboto,sans-serif;font-size:16px;line-height:23px;color:#353535;"><b style="font-weight:700;flex:0 0 auto;">Format</b><span style="text-align:right;">DL, 11 x 22 cm</span></div><div style="position:absolute;left:0;top:47px;width:380px;height:47px;box-sizing:border-box;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:Roboto,sans-serif;font-size:16px;line-height:23px;color:#353535;"><b style="font-weight:700;flex:0 0 auto;">Épaisseur max</b><span style="text-align:right;">3 cm</span></div><div style="position:absolute;left:0;top:94px;width:380px;height:47px;box-sizing:border-box;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f6f6f6;border-radius:12px;font-family:Roboto,sans-serif;font-size:16px;line-height:23px;color:#353535;"><b style="font-weight:700;flex:0 0 auto;">Poids max</b><span style="text-align:right;">20 g</span></div><div style="position:absolute;left:0;top:141px;width:380px;height:47px;box-sizing:border-box;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:Roboto,sans-serif;font-size:16px;line-height:23px;color:#353535;"><b style="font-weight:700;flex:0 0 auto;">Délai</b><span style="text-align:right;">J+3 (indicatif)</span></div><div style="position:absolute;left:0;top:188px;width:380px;height:47px;box-sizing:border-box;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f6f6f6;border-radius:12px;font-family:Roboto,sans-serif;font-size:16px;line-height:23px;color:#353535;"><b style="font-weight:700;flex:0 0 auto;">Zone</b><span style="text-align:right;">France, Andorre, Monaco, DOM</span></div><div style="position:absolute;left:0;top:235px;width:380px;height:70px;box-sizing:border-box;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:Roboto,sans-serif;font-size:16px;line-height:23px;color:#353535;"><b style="font-weight:700;flex:0 0 auto;">Dépôt</b><span style="text-align:right;">Boîte aux lettres de rue ou bureau de poste</span></div></div></div></div><div style="position:absolute;left:0;top:760px;width:412px;height:156px;box-sizing:border-box;padding:24px;background:#fff;display:flex;flex-direction:column;z-index:3;"><button class="hot" id="btn-pap-ajouter" style="height:48px;width:364px;border:0;border-radius:8px;background:#003da5;color:#fff;font-family:Montserrat,Roboto,sans-serif;font-weight:700;font-size:16px;line-height:24px;">Ajouter au panier</button><button class="hot" id="btn-pap-retour" style="height:48px;width:364px;margin-top:12px;border:1px solid #003da5;border-radius:8px;background:#fff;color:#003da5;font-family:Montserrat,Roboto,sans-serif;font-weight:700;font-size:16px;line-height:24px;">Retour au panier</button></div></section>
+
+
+  <!-- 6. SOUSCRIPTION : fond = panier (copie), voile + feuille du bas -->
+  <section class="scr" id="scr-souscr" style="left:12px;top:8px;width:412px;height:916px;background:#fff;overflow:hidden;font-family:Roboto,sans-serif;color:#222;">
+    <div id="souscr-bg" style="position:absolute;left:0;top:0;width:412px;height:916px;pointer-events:none;"></div>
+    <div id="souscr-dim" style="position:absolute;left:0;top:0;width:412px;height:916px;background:rgba(60,60,60,.5);z-index:20;"></div>
+    <div id="souscr-sheet" style="position:absolute;left:0;top:432px;width:412px;height:484px;background:#fff;border-radius:32px 32px 0 0;overflow:hidden;z-index:21;">
+      <div style="position:absolute;left:162px;top:16px;width:88px;height:4px;background:#ebebeb;border-radius:100px;"></div>
+      <div style="position:absolute;left:24px;top:36px;width:364px;height:96px;box-sizing:border-box;padding:12px;border:1px solid #ebebeb;border-radius:8px;background:#fff;">
+        <img src="assets/souscr/bbox.png" alt="La Poste Mobile BBOX" style="position:absolute;left:12px;top:16px;width:64px;height:64px;object-fit:contain;">
+        <div style="position:absolute;left:84px;top:36px;font:700 16px/23px Roboto,sans-serif;color:#003da5;">BBOX LA POSTE MOBILE</div>
+      </div>
+      <div style="position:absolute;left:24px;top:152px;font:700 16px/23px Roboto,sans-serif;color:#353535;">Comment le client souhaite-t-il souscrire ?</div>
+      <div style="position:absolute;left:24px;top:195px;font:400 12px/15px Roboto,sans-serif;color:#636363;white-space:nowrap;">MAINTENANT</div>
+      <button class="hot" id="btn-souscr-fixe" style="position:absolute;left:24px;top:222px;width:364px;height:56px;padding:0;background:#fff;border:0;display:flex;align-items:center;text-align:left;font:400 16px/23px Roboto,sans-serif;color:#353535;">
+        <img src="assets/souscr/laptop.png" alt="" style="position:absolute;left:16px;top:8px;width:40px;height:40px;">
+        <span style="position:absolute;left:72px;top:16px;">Transférer sur le poste fixe</span>
+        <img src="assets/portail/chevron.svg" alt="" style="position:absolute;left:316px;top:16px;width:24px;height:24px;transform:rotate(180deg);">
+      </button>
+      <div style="position:absolute;left:24px;top:290px;font:400 12px/15px Roboto,sans-serif;color:#636363;white-space:nowrap;">PLUS TARD</div>
+      <button class="hot" id="btn-souscr-rdv" style="position:absolute;left:24px;top:317px;width:364px;height:56px;padding:0;background:#fff;border:0;display:flex;align-items:center;text-align:left;font:400 16px/23px Roboto,sans-serif;color:#353535;">
+        <img src="assets/souscr/calendar.png" alt="" style="position:absolute;left:16px;top:8px;width:40px;height:40px;">
+        <span style="position:absolute;left:72px;top:16px;">Prendre rendez-vous</span>
+        <img src="assets/portail/chevron.svg" alt="" style="position:absolute;left:316px;top:16px;width:24px;height:24px;transform:rotate(180deg);">
+      </button>
+      <button class="hot" id="btn-annuler" style="position:absolute;left:24px;top:410px;width:364px;height:48px;box-sizing:border-box;background:#fff;border:1px solid #003da5;border-radius:8px;font:700 16px/24px Montserrat,Roboto,sans-serif;color:#003da5;">Annuler</button>
+    </div>
+  </section>
+</div>
+
+<p id="note">Prototype de test, parcours 1 : portail → scan → confirmation → panier → souscription. Le portail est en HTML ; les autres écrans sont en cours de reconstruction.</p>
+<button id="reset">Revenir au portail</button>
+
+<script>
+var screens=['scr-portail','scr-mire','scr-panier','scr-fiche','scr-fiche-pap','scr-souscr'];
+
+function show(id){
+  if(id==='scr-souscr'){ document.getElementById('souscr-bg').innerHTML=document.getElementById('scr-panier').innerHTML.replace(/ id="[^"]*"/g,''); document.getElementById('scr-souscr').classList.remove('closing'); }
+  screens.forEach(function(s){document.getElementById(s).classList.toggle('on', s===id);});
+  if(id==='scr-mire'){ startMire(); } else { stopMire(); }
+}
+
+// ----- Mire de scan : caméra du téléphone + détection de code-barres -----
+var mireStream=null, mireDetector=null, mireLoop=null, mireDone=false, mireSimTimer=null, torchOn=false, mireTrack=null;
+function setPosterVisible(live){
+  document.getElementById('video').style.display = live ? 'block' : 'none';
+}
+function startMire(){
+  mireDone=false; torchOn=false; document.getElementById('cfm').style.display='none'; document.getElementById('cfmR').style.display='none'; setStatus('Recherche d\'un code-barres…');
+  document.getElementById('loader').style.display='none';
+  document.getElementById('frame').style.display='block';
+  setPosterVisible(false);
+  if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){ setStatus('Caméra non disponible dans cet environnement : détection simulée'); simulateDetection(); return; }
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}, audio:false}).then(function(stream){
+    mireStream=stream;
+    var v=document.getElementById('video'); v.srcObject=stream; setPosterVisible(true); v.play();
+    mireTrack=stream.getVideoTracks()[0];
+    if('BarcodeDetector' in window){
+      mireDetector=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','code_128','code_39','qr_code']});
+      mireLoop=setInterval(function(){
+        if(mireDone) return;
+        mireDetector.detect(v).then(function(codes){ if(codes && codes.length){ onDetected(); } }).catch(function(){});
+      },300);
+    } else {
+      // navigateur sans détecteur de code-barres (ex. iOS) : détection simulée après 3 s
+      setStatus('Caméra active, lecture de code-barres non prise en charge : détection simulée');
+      simulateDetection();
+    }
+  }).catch(function(err){
+    // caméra refusée ou indisponible : détection simulée pour les tests
+    setStatus('Caméra indisponible (' + (err && err.name ? err.name : 'erreur') + ') : détection simulée');
+    simulateDetection();
+  });
+}
+function showConfirm(){
+  document.getElementById('loader').style.display='none';
+  document.getElementById('cfm').style.display='block';
+}
+function setStatus(t){ var el=document.getElementById('mstatus'); if(el) el.textContent=t; }
+function simulateDetection(){
+  mireSimTimer=setTimeout(onDetected, 3000);
+}
+function stopMire(){
+  if(mireLoop){clearInterval(mireLoop);mireLoop=null;}
+  if(mireSimTimer){clearTimeout(mireSimTimer);mireSimTimer=null;}
+  if(mireStream){mireStream.getTracks().forEach(function(t){t.stop();});mireStream=null;}
+  mireDetector=null;
+}
+function onDetected(){
+  if(mireDone) return;
+  mireDone=true;
+  if(mireLoop){clearInterval(mireLoop);mireLoop=null;}
+  document.getElementById('frame').style.display='none';
+  document.getElementById('loader').style.display='flex';
+  setTimeout(showConfirm, 3000);
+}
+function toggleTorch(){
+  if(!mireTrack || !mireTrack.getCapabilities || !mireTrack.getCapabilities().torch) return;
+  torchOn=!torchOn;
+  mireTrack.applyConstraints({advanced:[{torch:torchOn}]}).catch(function(){});
+}
+on('btn-saisie',function(){ onDetected(); });
+on('btn-torche',toggleTorch);
+function on(id,fn){var el=document.getElementById(id); if(el) el.addEventListener('click',fn);}
+on('btn-fab',function(){show('scr-mire');});
+on('btn-remplacer',function(){ document.getElementById('cfm').style.display='none'; document.getElementById('cfmR').style.display='block'; });
+on('btn-voirpanier-1',function(){show('scr-panier');});
+on('btn-voirpanier-2',function(){show('scr-panier');});
+on('btn-souscrire',function(){show('scr-souscr');});
+on('btn-argu-bbox',function(){show('scr-fiche');});
+on('btn-argu-pap-fiche',function(){show('scr-fiche-pap');});
+on('btn-pap-close',function(){show('scr-panier');});
+on('btn-pap-retour',function(){show('scr-panier');});
+on('btn-pap-ajouter',function(){ papAdded=true; updatePanier(); show('scr-panier'); });
+on('btn-pap-trash',function(){ papAdded=false; updatePanier(); });
+on('btn-fiche-close',function(){show('scr-panier');});
+on('btn-fiche-retour',function(){show('scr-panier');});
+on('btn-fiche-souscrire',function(){show('scr-souscr');});
+on('btn-annuler',function(){ var sc=document.getElementById('scr-souscr'); sc.classList.add('closing'); setTimeout(function(){ show('scr-panier'); },280); });
+on('reset',function(){show('scr-portail');});
+
+// La Poste Mobile : composition des 14 calques, positions issues de Figma (Halo Fondations, la-poste-mobile Type=Yellow)
+(function(){
+  var lpm=document.querySelector('.lpm');
+  if(!lpm) return;
+  var calque=document.createElement('div');
+  calque.style.cssText='position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);aspect-ratio:102/53;overflow:hidden;';
+  var L=[
+    ['inset:0','0px 0px','lpm-v1'],
+    ['inset:25.38% 9.38% 63.67% 71.22%','-28.487px -5.274px','lpm-v2'],
+    ['inset:19.39% 42.66% 63.68% 49.27%','-19.708px -4.03px','lpm-v3'],
+    ['inset:19.39% 51.02% 63.68% 38.91%','-15.565px -4.03px','lpm-v4'],
+    ['inset:19.7% 33.69% 63.99% 58.12%','-23.248px -4.095px','lpm-v5'],
+    ['inset:19.59% 13.04% 76.23% 75.53%','-30.211px -4.071px','lpm-v6'],
+    ['inset:19.7% 25.43% 63.99% 67.12%','-26.848px -4.095px','lpm-v7'],
+    ['inset:40.19% 9.95% 19.4% 80.1%','-32.04px -8.353px','lpm-v8'],
+    ['inset:40.14% 31.94% 19.46% 62.88%','-25.154px -8.342px','lpm-v9'],
+    ['inset:38.94% 38.29% 17.78% 9.95%','-3.981px -8.093px','lpm-v10'],
+    ['inset:40.14% 21.22% 19.45% 69.38%','-27.753px -8.342px','lpm-v11'],
+    ['inset:19.55% 73.82% 63.99% 9.95%','-3.981px -4.063px','lpm-v12'],
+    ['inset:19.59% 61.6% 63.99% 30.59%','-12.234px -4.073px','lpm-v13'],
+    ['inset:31.3% 15.92% 63.67% 74.51%','-29.804px -6.505px','lpm-v14']
+  ];
+  L.forEach(function(e){
+    var m=document.createElement('div');
+    m.className='m';
+    m.style.cssText=e[0]+';position:absolute;-webkit-mask-image:url(assets/portail/lpm-mask.svg);mask-image:url(assets/portail/lpm-mask.svg);-webkit-mask-position:'+e[1]+';mask-position:'+e[1]+';';
+    var im=document.createElement('img');
+    im.src='assets/portail/'+e[2]+'.svg'; im.alt='';
+    m.appendChild(im); calque.appendChild(m);
+  });
+  lpm.appendChild(calque);
+})();
+
+// onglets Métier / Mis en avant
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click',function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on');});
+    t.classList.add('on');
+  });
+});
+// navigation bas : Panier ouvre le panier (capture)
+document.querySelectorAll('[data-go="panier"]').forEach(function(b){b.addEventListener('click',function(){show('scr-panier');});});
+document.getElementById('souscr-bg').innerHTML=document.getElementById('scr-panier').innerHTML.replace(/ id="[^"]*"/g,'');
+
+/* --- Panier : quantité, corbeille, navigation --- */
+var papAdded=false, PAP_PRICE=1.72, PAP_SHIFT=161, BASE_H=880;
+var qty=1, unitPrice=1.72, removed=false;
+function fmtEur(n){ return n.toFixed(2).replace('.',',')+' €'; }
+function updatePanier(){
+  var total = (removed ? 0 : qty*unitPrice) + (papAdded ? PAP_PRICE : 0);
+  document.getElementById('qty-val').textContent = removed ? '0' : String(qty);
+  document.getElementById('amt-unit').textContent = fmtEur(removed ? 0 : qty*unitPrice);
+  document.getElementById('amt-ht').textContent = fmtEur(total);
+  document.getElementById('amt-ttc').textContent = fmtEur(total);
+  var pl=document.getElementById('prod-line'); if(pl) pl.style.display = removed ? 'none' : 'block';
+  var pp=document.getElementById('pap-line'); if(pp) pp.style.display = papAdded ? 'block' : 'none';
+  var pb=document.getElementById('panier-below'); if(pb) pb.style.transform = papAdded ? 'translateY('+PAP_SHIFT+'px)' : 'none';
+  var pi=document.getElementById('panier-inner'); if(pi) pi.style.height = (BASE_H + (papAdded ? PAP_SHIFT : 0)) + 'px';
+}
+on('btn-plus',function(){ if(!removed && qty<9999){ qty++; updatePanier(); } });
+on('btn-minus',function(){ if(!removed && qty>1){ qty--; updatePanier(); } });
+on('btn-trash',function(){ removed=true; updatePanier(); });
+on('btn-nav-accueil',function(){ show('scr-portail'); });
+on('btn-fab-panier',function(){ show('scr-mire'); });
+</script>
+<script id="responsive-mobile-js">
+(function(){
+  function fitStage(){
+    var st=document.getElementById('stage'); if(!st) return;
+    var sw=screen.width, sh=screen.height;
+    var pw=Math.min(sw,sh), ph=Math.max(sw,sh);
+    if(window.innerWidth<=500){
+      var s=Math.min(pw/436, ph/931);
+      st.style.position='fixed';
+      st.style.left=Math.max(0,(pw-436*s)/2)+'px';
+      st.style.top='0px';
+      st.style.width='436px';
+      st.style.height='931px';
+      st.style.zoom='';
+      st.style.transformOrigin='0 0';
+      st.style.transform='scale('+s+')';
+    } else {
+      st.style.position='';
+      st.style.left=''; st.style.top=''; st.style.transform=''; st.style.transformOrigin=''; st.style.zoom='';
+    }
+  }
+  window.addEventListener('resize', fitStage);
+  window.addEventListener('orientationchange', fitStage);
+  fitStage();
+})();
+</script>
+</body>
+</html>

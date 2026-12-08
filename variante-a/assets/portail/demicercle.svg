@@ -1,0 +1,7 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="72" height="37" viewBox="0 0 72 37" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="stroke0_0_973" maskUnits="userSpaceOnUse" x="0" y="0" width="72" height="37" fill="black">
+<rect fill="white" width="72" height="37"/>
+<path d="M36 1C16.67 1 1 16.67 1 36H71C71 16.67 55.33 1 36 1Z"/>
+</mask>
+<path id="demicercle" d="M1 36C1 16.67 16.67 1 36 1C55.33 1 71 16.67 71 36H1Z" stroke-width="2" stroke="#E2E2E2" mask="url(#stroke0_0_973)"/>
+</svg>
